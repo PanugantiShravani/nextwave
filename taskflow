@@ -1,0 +1,162 @@
+# Product space company
+
+# Assignment Reference: Mini SaaS Task Management System
+
+Welcome to the Full Stack Developer Intern Screening Test! This document breaks down the complex task of building a production-ready, multi-user SaaS application into manageable, beginner-friendly steps. Take it one phase at a time.
+
+## 1. Objective
+
+**Goal:** Build a secure, full-stack Mini SaaS Task Management application where multiple users can register, log in, and manage their own private task lists.**Purpose:** To evaluate your real-world development skills, problem-solving approach, API integration, and ability to write clean, secure code with proper database relationships.
+
+## 2. Technical Requirements
+
+- **Frontend Stack:** React (for building the UI) and Tailwind CSS (for styling).
+- **Backend Stack:** Node.js and Express.js (for creating the API server).
+- **Database:** PostgreSQL (Relational Database) and Sequelize (ORM for interacting with the database).
+- **Authentication Tools:** `bcrypt` (for safely hashing passwords) and `jsonwebtoken` (JWT, for keeping users logged in).
+- **Required Software:**
+    - **Code Editor:** Visual Studio Code (VS Code).
+    - **Environment:** Node.js installed on your computer.
+    - **Database Tool:** PostgreSQL installed locally, or a cloud database like Supabase/Neon.
+    - **Version Control:** Git and a GitHub account.
+
+## 3. Step-by-Step Instructions
+
+Follow these phases sequentially. Do not start the React frontend until your Node.js backend APIs are working and tested!
+
+### Phase 1: Database & Backend Setup
+
+1. **Initialize the Project:** Create a main project folder. Inside it, create a `backend` folder. Run `npm init -y` inside the backend folder to start a Node project.
+2. **Install Dependencies:** Install Express, Sequelize, pg (Postgres driver), bcrypt, jsonwebtoken, and dotenv.
+3. **Database Connection:** Set up a connection file using Sequelize to connect your Express app to your PostgreSQL database.
+4. **Create Models:** * Create a `User` model (id, email, password).
+    - Create a `Task` model (id, title, status, userId).
+    - *Crucial Step:* Define a "One-to-Many" relationship in Sequelize so that One User has Many Tasks.
+
+### Phase 2: Building the API & Authentication
+
+1. **Auth Routes (Signup & Login):**
+    - **Signup:** Write a function that takes a user's email and password, hashes the password using `bcrypt`, and saves the user to the database.
+    - **Login:** Write a function that checks the email, compares the hashed password, and if correct, generates a JWT (JSON Web Token) and sends it back to the user.
+2. **Auth Middleware:** Create a special function (middleware) that checks for a valid JWT in the request headers. If the token is missing or invalid, block the request.
+3. **Task Routes (CRUD):**
+    - Protect all these routes using your Auth Middleware.
+    - **Create:** Add a task. Save the `userId` from the JWT into the task so it belongs to them.
+    - **Read:** Fetch tasks *only* where the `userId` matches the logged-in user. *(No global tasks!)*
+    - **Update & Delete:** Allow users to mark tasks as complete or delete them, ensuring they can only modify their own tasks.
+
+### Phase 3: Frontend Development (React + Tailwind)
+
+1. **Initialize React:** In your main project folder, create a `frontend` folder using Vite or Create React App. Install Tailwind CSS according to their official docs.
+2. **Build the UI Components:**
+    - Create a Login/Signup page.
+    - Create a main Dashboard page for the tasks.
+3. **State & API Integration:**
+    - Use `fetch` or `axios` to connect your React app to your Express API.
+    - When a user logs in, save their JWT in `localStorage`.
+    - For every subsequent request to your backend (fetching tasks, adding tasks), attach this JWT to the request headers (e.g., `Authorization: Bearer <token>`).
+4. **Task Management UI:** Build the functionality to type a new task, display a list of tasks, and add buttons to toggle their status (Pending/Completed) or delete them.
+
+### Phase 4: Final Polish & Deployment
+
+1. **Error Handling:** Ensure your frontend shows friendly error messages if a user enters the wrong password or a network request fails.
+2. **Deploy Database:** Host your PostgreSQL database (e.g., on Render or Supabase).
+3. **Deploy Backend:** Host your Node/Express server (e.g., on Render or Heroku).
+4. **Deploy Frontend:** Host your React app (e.g., on Vercel or Netlify). Make sure the frontend points to the live backend URL.
+5. **Submit:** Fill out the required Google Form with your Live Link, GitHub Repo, and Portfolio.
+
+## 4. Project Structure
+
+To keep your code clean and maintainable, organize your folders like this standard Full Stack architecture:
+
+```
+Mini-SaaS-Task-App/
+│
+├── backend/                  # Node.js + Express API
+│   ├── controllers/          # Functions that handle request logic (e.g., authController.js)
+│   ├── middlewares/          # Custom middleware (e.g., verifyToken.js)
+│   ├── models/               # Sequelize DB schemas (User.js, Task.js)
+│   ├── routes/               # API route definitions (authRoutes.js, taskRoutes.js)
+│   ├── .env                  # Secret keys and DB connection strings (Do not push to GitHub!)
+│   └── server.js             # Entry point for the backend
+│
+└── frontend/                 # React UI
+    ├── src/
+    │   ├── components/       # Reusable UI parts (e.g., TaskItem.jsx, Navbar.jsx)
+    │   ├── pages/            # Full page views (e.g., Login.jsx, Dashboard.jsx)
+    │   ├── services/         # API call helper functions (e.g., api.js)
+    │   ├── App.jsx           # Main React component and Router
+    │   └── index.css         # Tailwind imports
+    └── package.json
+```
+
+## 5. Example Codes (Reference Snippets)
+
+*Note: These snippets illustrate concepts. You will need to adapt them to fit your specific code structure.*
+
+**Backend Example: Protecting a Route with Middleware (Node/Express)**
+
+```
+// middlewares/verifyToken.js
+const jwt = require('jsonwebtoken');
+
+const verifyToken = (req, res, next) => {
+    // 1. Get the token from the request headers
+    const token = req.headers['authorization'];
+
+    if (!token) return res.status(403).json({ error: "Access Denied" });
+
+    try {
+        // 2. Verify the token using your secret key
+        const verified = jwt.verify(token.split(' ')[1], process.env.JWT_SECRET);
+        // 3. Attach the user data (like their ID) to the request
+        req.user = verified;
+        next(); // Move to the actual route handler
+    } catch (err) {
+        res.status(401).json({ error: "Invalid Token" });
+    }
+};
+
+module.exports = verifyToken;
+```
+
+**Backend Example: Fetching Only the Logged-In User's Tasks (Sequelize)**
+
+```
+// Inside your task controller
+const getMyTasks = async (req, res) => {
+    try {
+        // req.user.id comes from the verifyToken middleware!
+        const tasks = await Task.findAll({
+            where: { userId: req.user.id }
+        });
+        res.json(tasks);
+    } catch (error) {
+        res.status(500).json({ error: "Server error" });
+    }
+};
+```
+
+**Frontend Example: Sending the JWT in a React API Call**
+
+```
+// src/services/api.js
+const fetchTasks = async () => {
+    // Retrieve the saved token from when the user logged in
+    const token = localStorage.getItem('token');
+
+    const response = await fetch('http://localhost:5000/api/tasks', {
+        method: 'GET',
+        headers: {
+            // Attach the token so the backend knows who is asking
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        }
+    });
+
+    const data = await response.json();
+    return data;
+};
+```
+
+**Important Final Check:** Remember to create a highly detailed `README.md` file in your root folder explaining how to run both the frontend and backend locally, as this is a strict requirement for submission!
